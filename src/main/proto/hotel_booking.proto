@@ -1,0 +1,105 @@
+syntax = "proto3";
+
+// Options liées à Java : spécifie le nom du package et de la classe générée
+option java_multiple_files = true;
+option java_package = "com.hotelbooking.grpc";
+option java_outer_classname = "HotelBookingProto";
+
+package com.hotelbooking.grpc;
+
+// =================================================================
+// 1. SERVICES (Définition des interfaces de service)
+// Selon les exigences du TP, un serveur d'hôtel doit fournir deux 
+// services à l'agence.
+// =================================================================
+service HotelService {
+  // Service web 1 : Consulter les disponibilités par les agences partenaires
+  // Méthode RPC utilisée pour interroger les offres de chambres d'hôtel 
+  // disponibles selon des dates et conditions spécifiques.
+  rpc ConsultDisponibilites (AvailabilityRequest) returns (OffersResponse);
+
+  // Service web 2 : Effectuer une réservation
+  // Méthode RPC utilisée pour réaliser une réservation réelle basée sur un ID d'offre.
+  rpc EffectuerReservation (BookingRequest) returns (BookingResponse);
+}
+
+
+// =================================================================
+// 2. MESSAGES (Définition des structures de données)
+// =================================================================
+
+// --- Messages auxiliaires ---
+
+// Utilisé pour représenter une date, formaté en chaîne de caractères (ex: "YYYY-MM-DD")
+message Date {
+  string value = 1;
+}
+
+// Informations sur l'adresse de l'hôtel (correspond à Hotel.Address)
+message Address {
+  string pays = 1;
+  string ville = 2;
+  string rue = 3;
+  string numero = 4;
+  string lieu_dit = 5;
+  string position_gps = 6;
+}
+
+// Informations sur la personne principale (correspond à l'entité User/Client)
+message PrincipalPerson {
+  string nom = 1;
+  string prenom = 2;
+  string credit_card_info = 3;
+}
+
+
+// --- Messages pour le Service web 1 ---
+
+// 1.1. AvailabilityRequest : Données de requête pour consulter les disponibilités
+message AvailabilityRequest {
+  string identifiant_agence = 1;
+  string mot_de_passe = 2;
+  Date date_debut = 3;
+  Date date_fin = 4;
+  int32 nombre_de_personnes = 5;
+}
+
+// 1.2. Offer : Structure d'une offre individuelle (élément de la liste de sortie du Service 1)
+message Offer {
+  string identifiant_offre = 1; // Un identifiant unique pour l'offre
+  int32 nombre_de_lits = 2;    // Type de chambre : nombre de lits
+  Date date_de_disponibilite = 3; // Date de disponibilité (date d'arrivée)
+  double prix = 4;             // Prix de l'offre
+  
+  // Question 3 (TP_GRPC) : Retourner l'image de la chambre
+  bytes image_chambre = 5;     // Image de la chambre sous forme de données binaires brutes
+  
+  // Informations supplémentaires sur l'hôtel
+  string nom_hotel = 6;
+  Address adresse_hotel = 7;
+  int32 nombre_etoiles = 8;
+}
+
+// 1.3. OffersResponse : Réponse contenant la liste des disponibilités
+message OffersResponse {
+  repeated Offer offres = 1; // Une liste d'offres
+}
+
+
+// --- Messages pour le Service web 2 ---
+
+// 2.1. BookingRequest : Données de requête pour effectuer une réservation
+message BookingRequest {
+  string identifiant_agence = 1; // Identifiant de l'agence
+  string login = 2;              // Login de l'agence
+  string mot_de_passe = 3;       // Mot de passe de l'agence
+  string identifiant_offre = 4;  // Identifiant de l'offre choisie
+  PrincipalPerson personne_principale = 5; // Informations sur le client
+}
+
+// 2.2. BookingResponse : Réponse suite à une tentative de réservation
+message BookingResponse {
+  bool confirmation_succes = 1;   // Indique si la réservation est confirmée
+  string reference_reservation = 2; // Numéro de référence de la réservation
+  string message_erreur = 3;      // Message en cas d'échec
+}
